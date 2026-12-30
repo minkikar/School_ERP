@@ -1,0 +1,28 @@
+{% extends "pdf/base.html" %}
+{% block corner %}<h2>Report card</h2><p class="strong">{{ year.name }}</p>{% endblock %}
+{% block content %}
+{% if not card.is_published %}<p class="note">Draft. Not yet published by the school.</p>{% endif %}
+<div class="facts">
+  <div><span>Student</span>{{ student.full_name }}</div><div><span>Class</span>{{ section }}</div>
+  <div><span>Admission no.</span>{{ student.admission_no }}</div><div><span>Date of birth</span>{{ student.date_of_birth | date }}</div>
+</div>
+<table>
+  <thead><tr><th>Subject</th>{% for exam in data.exams %}<th class="num">{{ exam.name }}<br><span class="muted">weight {{ exam.weight | round(0) | int }}%</span></th>{% endfor %}<th class="num">Overall</th><th>Grade</th></tr></thead>
+  <tbody>
+  {% for s in data.subjects %}<tr><td>{{ s.subject }}</td>
+    {% for exam in data.exams %}{% set cell = s.exams.get(exam.id) %}<td class="num">{% if cell %}{% if data.show_marks %}{{ "%g" | format(cell.total or 0) }} / {{ "%g" | format(cell.max) }}{% else %}{{ cell.grade }}{% endif %}{% else %}–{% endif %}</td>{% endfor %}
+    <td class="num">{% if data.show_marks %}{{ "%.1f" | format(s.percent) }}%{% endif %}</td><td class="strong">{{ s.grade }}</td></tr>{% endfor %}
+  <tr class="total"><td>Overall</td>{% for exam in data.exams %}<td></td>{% endfor %}<td class="num">{% if data.show_marks %}{{ "%.1f" | format(card.percent) }}%{% endif %}</td><td>{{ card.grade }}</td></tr>
+  </tbody>
+</table>
+<div style="display:flex; gap:10mm; margin-top:7mm">
+  <div style="flex:1"><h2>Other areas</h2>
+    {% if data.co_scholastic %}<table>{% for area, grade in data.co_scholastic.items() %}<tr><td>{{ area }}</td><td class="strong">{{ grade }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Not graded.</p>{% endif %}</div>
+  <div style="flex:1"><h2>Attendance and result</h2><table>
+    {% if data.attendance %}<tr><td>Days marked</td><td class="num">{{ data.attendance.days }}</td></tr><tr><td>Attendance</td><td class="num">{{ data.attendance.percent }}%</td></tr>{% endif %}
+    <tr><td>Result</td><td class="num strong">{% if card.outcome == "pass" %}{{ "Qualified" if data.result_words == "qualified" else "Passed" }}{% elif card.outcome == "compartment" %}Compartment{% elif card.outcome == "fail" %}{{ "Not qualified" if data.result_words == "qualified" else "Not passed" }}{% else %}Incomplete{% endif %}</td></tr></table></div>
+</div>
+{% if card.teacher_remark %}<p style="margin-top:6mm"><span class="strong">Class teacher's remark:</span> {{ card.teacher_remark }}</p>{% endif %}
+<p class="muted" style="margin-top:6mm; font-size:8pt">Grades: {% for b in data.bands %}{{ b.grade }} from {{ "%g" | format(b.from_percent | float) }}%{{ ", " if not loop.last }}{% endfor %}. This report card is issued by the school, not by a board.</p>
+<div class="signs"><div>Class teacher</div><div>Principal</div><div>Parent or guardian</div></div>
+{% endblock %}

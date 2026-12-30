@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: {% block size %}A4{% endblock %}; margin: {% block margin %}16mm 15mm{% endblock %}; {% block page %}@bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt "Noto Sans"; color: #6b746e; }{% endblock %} }
+  * { box-sizing: border-box; }
+  body { font: 9.5pt/1.45 "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Malayalam", "Noto Sans Gurmukhi", sans-serif; color: #18211c; margin: 0; }
+  h1 { font-size: 15pt; margin: 0; } h2 { font-size: 12pt; margin: 0 0 4mm; }
+  .school { border-top: 1.2mm solid {{ school.brand_color }}; padding-top: 4mm; margin-bottom: 6mm; display: flex; justify-content: space-between; align-items: flex-start; }
+  .school p { margin: 0.5mm 0 0; color: #4d5851; font-size: 8.5pt; }
+  .right { text-align: right; } .muted { color: #5b665f; } .strong { font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font-weight: 600; color: #4d5851; border-bottom: 0.3mm solid #18211c; padding: 1.6mm 2mm; font-size: 8.5pt; }
+  td { padding: 1.6mm 2mm; border-bottom: 0.15mm solid #cfd6d1; vertical-align: top; } .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .total td { border-top: 0.3mm solid #18211c; border-bottom: none; font-weight: 700; }
+  .facts { display: flex; flex-wrap: wrap; margin-bottom: 5mm; } .facts div { width: 50%; padding: 0.9mm 0; } .facts span { display: inline-block; width: 32mm; color: #5b665f; }
+  .note { border: 0.3mm solid #a86a12; color: #7a4b08; padding: 2mm 3mm; margin: 0 0 5mm; font-weight: 600; }
+  .signs { display: flex; justify-content: space-between; margin-top: 20mm; } .signs div { border-top: 0.2mm solid #18211c; padding-top: 1.5mm; width: 45mm; text-align: center; font-size: 8.5pt; }
+  tr { break-inside: avoid; }
+  {% block style %}{% endblock %}
+</style>
+</head>
+<body>
+{% block header %}
+<div class="school">
+  <div><h1>{{ school.name }}</h1><p>{{ [school.address, school.city, school.state, school.pincode] | select | join(", ") }}</p>
+  <p>{% if school.affiliation_no %}Affiliation no. {{ school.affiliation_no }}{% endif %}{% if school.affiliation_no and school.udise_code %}, {% endif %}{% if school.udise_code %}UDISE {{ school.udise_code }}{% endif %}</p></div>
+  <div class="right">{% block corner %}{% endblock %}</div>
+</div>
+{% endblock %}
+{% block content %}{% endblock %}
+</body>
+</html>

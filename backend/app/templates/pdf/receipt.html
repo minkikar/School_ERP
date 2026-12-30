@@ -1,0 +1,22 @@
+{% extends "pdf/base.html" %}
+{% block size %}A5 landscape{% endblock %}{% block margin %}11mm 12mm{% endblock %}{% block page %}{% endblock %}
+{% block corner %}<h2>Fee receipt</h2><p class="strong">{{ receipt.number }}</p><p>{{ data.received_on | date }}</p>{% endblock %}
+{% block content %}
+{% if data.is_simulated %}<p class="note">Simulated payment. No money was received. For testing only.</p>{% endif %}
+{% if status == "bounced" %}<p class="note">Cancelled: this payment did not clear.</p>{% endif %}
+{% if refunded %}<p class="note">{{ refunded | rupees }} of this payment has been refunded.</p>{% endif %}
+<div class="facts">
+  <div><span>Student</span>{{ data.student }}</div><div><span>Admission no.</span>{{ data.admission_no }}</div>
+  <div><span>Class</span>{{ data.section }}</div><div><span>Paid by</span>{{ data.mode | label }}{% if data.reference %}, {{ data.reference }}{% endif %}</div>
+</div>
+<table>
+  <thead><tr><th>For</th><th>Invoice</th><th class="num">Paid</th><th class="num">Still due</th></tr></thead>
+  <tbody>
+  {% for line in data.lines %}<tr><td>{{ line.title }}</td><td>{{ line.invoice }}</td><td class="num">{{ line.amount_paise | rupees }}</td><td class="num">{{ line.balance_paise | rupees }}</td></tr>{% endfor %}
+  {% if data.credit_paise %}<tr><td colspan="2">Held as credit</td><td class="num">{{ data.credit_paise | rupees }}</td><td></td></tr>{% endif %}
+  <tr class="total"><td colspan="2">Total received</td><td class="num">{{ data.amount_paise | rupees }}</td><td></td></tr>
+  </tbody>
+</table>
+<p>Rupees {{ data.amount_paise | words }} only.</p>
+<p class="muted">Received by {{ data.received_by }}. This is a computer-generated receipt.</p>
+{% endblock %}

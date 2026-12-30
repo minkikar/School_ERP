@@ -1,0 +1,13 @@
+.env
+backups/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+test-results/
+*.log
+e2e/results/
+e2e/results.txt

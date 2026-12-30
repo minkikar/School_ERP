@@ -1,0 +1,9 @@
+{% extends "pdf/base.html" %}
+{% block size %}A4 landscape{% endblock %}{% block margin %}11mm{% endblock %}{% block page %}{% endblock %}
+{% block style %}table { table-layout: fixed; } td, th { border: 0.2mm solid #cfd6d1; text-align: center; padding: 1.8mm 1mm; } td small { display: block; color: #5b665f; font-size: 7.5pt; } .day { font-weight: 700; width: 22mm; } .break { background: #eef1ee; color: #5b665f; font-size: 7.5pt; }{% endblock %}
+{% block corner %}<h2>{{ owner }}</h2><p>{{ name }}</p>{% endblock %}
+{% block content %}
+<table><thead><tr><th class="day"></th>{% for p in periods %}<th>{{ p.name }}<br>{{ p.starts_at[:5] }} to {{ p.ends_at[:5] }}</th>{% endfor %}</tr></thead><tbody>
+{% for day, label in days %}<tr><td class="day">{{ label }}</td>{% for p in periods %}{% if p.is_break %}<td class="break">{{ p.name }}</td>{% else %}{% set e = cells.get(day ~ ":" ~ p.id) %}<td>{% if e %}{{ e.subject }}<small>{{ e.section if by_teacher else (e.teacher or "") }}{% if e.room %}, {{ e.room }}{% endif %}</small>{% endif %}</td>{% endif %}{% endfor %}</tr>{% endfor %}
+</tbody></table>
+{% endblock %}

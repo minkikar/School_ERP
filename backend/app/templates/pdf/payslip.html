@@ -1,0 +1,20 @@
+{% extends "pdf/base.html" %}
+{% block page %}{% endblock %}
+{% block corner %}<h2>Payslip</h2><p class="strong">{{ slip.month | date("%B %Y") }}</p>{% endblock %}
+{% block content %}
+{% if slip.status == "draft" %}<p class="note">Draft. This payroll has not been approved.</p>{% endif %}
+<div class="facts">
+  <div><span>Name</span>{{ slip.employee }}</div><div><span>Employee no.</span>{{ slip.employee_no }}</div>
+  <div><span>Designation</span>{{ slip.designation or "Not set" }}</div><div><span>Bank</span>{{ slip.bank or "Not recorded" }}</div>
+  <div><span>Days in month</span>{{ slip.days_in_month }}</div><div><span>Unpaid days</span>{{ "%g" | format(slip.unpaid_days) }}</div>
+</div>
+<div style="display:flex; gap:8mm">
+{% for kind, title, total in (("earning", "Earnings", slip.gross_paise), ("deduction", "Deductions", slip.deduction_paise)) %}
+<table><thead><tr><th>{{ title }}</th><th class="num">Amount</th></tr></thead><tbody>
+{% for line in slip.lines if line.kind == kind %}<tr><td>{{ line.name }}</td><td class="num">{{ line.amount_paise | rupees }}</td></tr>{% endfor %}
+<tr class="total"><td>Total</td><td class="num">{{ total | rupees }}</td></tr></tbody></table>
+{% endfor %}
+</div>
+<p style="margin-top:7mm; font-size:12pt"><span class="strong">Net pay {{ slip.net_paise | rupees }}</span><br><span class="muted" style="font-size:9pt">Rupees {{ slip.net_paise | words }} only.</span></p>
+<p class="muted">Deductions follow the rates set by the school. This is a computer-generated payslip.</p>
+{% endblock %}

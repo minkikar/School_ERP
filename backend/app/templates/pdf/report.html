@@ -1,0 +1,9 @@
+{% extends "pdf/base.html" %}
+{% block corner %}<h2>{{ report.title }}</h2>{% if report.dated %}<p>{{ start | date }} to {{ end | date }}</p>{% else %}<p>{{ now | date }}</p>{% endif %}{% endblock %}
+{% block content %}
+<p class="muted">{{ report.about }}.</p>
+<table><thead><tr>{% for c in report.columns %}<th class="{{ '' if c.kind in ('text', 'date') else 'num' }}">{{ c.label }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr>{% for c in report.columns %}{% set v = row.get(c.key) %}<td class="{{ '' if c.kind in ('text', 'date') else 'num' }}">{% if v is none %}–{% elif c.kind == "money" %}{{ v | rupees }}{% elif c.kind == "percent" %}{{ v }}%{% elif c.kind == "date" %}{{ v | date }}{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="{{ report.columns | length }}">Nothing to report for this period.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

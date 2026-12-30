@@ -1,0 +1,10 @@
+{% extends "pdf/base.html" %}
+{% block margin %}12mm{% endblock %}{% block page %}{% endblock %}
+{% block style %}.sheet { display: flex; flex-wrap: wrap; gap: 6mm; } .card { width: 86mm; height: 54mm; border: 0.3mm solid #18211c; border-radius: 2.5mm; overflow: hidden; break-inside: avoid; position: relative; } .top { background: {{ school.brand_color }}; color: #fff; padding: 2mm 3mm; font-weight: 700; font-size: 9pt; } .in { display: flex; gap: 3mm; padding: 2.5mm 3mm; } .photo { width: 20mm; height: 25mm; border: 0.2mm solid #cfd6d1; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 16pt; color: #5b665f; } .who { font-size: 7.6pt; line-height: 1.5; flex: 1; } .who b { font-size: 10pt; display: block; } .qr { width: 13mm; position: absolute; right: 3mm; bottom: 7mm; } .foot { position: absolute; bottom: 1.5mm; left: 3mm; font-size: 6.6pt; color: #5b665f; }{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="sheet">{% for p in people %}<div class="card"><div class="top">{{ school.name }}</div><div class="in">
+{% if p.photo %}<img class="photo" src="{{ p.photo }}" alt="">{% else %}<div class="photo">{{ p.name[:1] }}</div>{% endif %}
+<div class="who"><b>{{ p.name }}</b>{{ p.role }}{% if p.detail %}, {{ p.detail }}{% endif %}<br>{{ p.number }}<br>Born {{ p.born | date }}{% if p.blood %}, blood group {{ p.blood }}{% endif %}{% if p.guardian %}<br>{{ p.guardian }}<br>{{ p.phone }}{% endif %}</div></div>
+<img class="qr" src="{{ p.qr }}" alt=""><div class="foot">Valid until {{ valid_until | date }}. If found, please return to {{ school.city or school.name }}.</div></div>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "pdf/base.html" %}
+{% block page %}{% endblock %}
+{% block style %}.body { font-size: 11.5pt; line-height: 1.9; margin: 12mm 0; } .title { text-align: center; font-size: 18pt; font-weight: 700; margin: 10mm 0 4mm; } .rows td:first-child { width: 62mm; color: #4d5851; } .rows td { padding: 2mm; } .check { display: flex; gap: 5mm; align-items: center; margin-top: 12mm; font-size: 8pt; color: #5b665f; } .check img { width: 22mm; }{% endblock %}
+{% block corner %}<p>No. <span class="strong">{{ cert.number }}</span></p><p>{{ cert.issued_on | date }}</p>{% endblock %}
+{% block content %}
+{% set they = {"female": "She", "male": "He"}.get(data.gender, "The student") %}{% set their = {"female": "her", "male": "his"}.get(data.gender, "their") %}
+<div class="title">{{ title }}</div>
+{% if cert.kind == "transfer" %}
+<table class="rows">
+  <tr><td>Name of student</td><td class="strong">{{ data.name }}</td></tr><tr><td>Admission number</td><td>{{ data.admission_no }}</td></tr>
+  {% if data.pen %}<tr><td>PEN</td><td>{{ data.pen }}</td></tr>{% endif %}
+  <tr><td>Mother's name</td><td>{{ data.mother or "Not recorded" }}</td></tr><tr><td>Father's name</td><td>{{ data.father or "Not recorded" }}</td></tr>
+  <tr><td>Date of birth</td><td>{{ data.date_of_birth | date("%d %B %Y") }}</td></tr><tr><td>Nationality</td><td>{{ data.nationality }}</td></tr>
+  <tr><td>Date of admission and class</td><td>{{ data.admitted_on | date }}{% if data.first_class %}, {{ data.first_class }}{% endif %}</td></tr><tr><td>Class last studied</td><td>{{ data.section }}, {{ data.year }}</td></tr>
+  <tr><td>Date of leaving</td><td>{{ data.left_on | date }}</td></tr><tr><td>Reason for leaving</td><td>{{ data.get("reason") or "Parent's request" }}</td></tr>
+  <tr><td>General conduct</td><td>{{ data.get("conduct") or "Good" }}</td></tr><tr><td>Fees</td><td>All dues cleared</td></tr>{% if data.get("remarks") %}<tr><td>Remarks</td><td>{{ data.get("remarks") }}</td></tr>{% endif %}
+</table>
+{% else %}
+<div class="body">
+{% if cert.kind == "bonafide" %}This is to certify that <span class="strong">{{ data.name }}</span>, admission number {{ data.admission_no }}, is a bonafide student of {{ data.section }} at this school in the academic year {{ data.year }}. According to our records, {{ their }} date of birth is {{ data.date_of_birth | date("%d %B %Y") }}. {% if data.get("purpose") %}This certificate is issued for {{ data.get("purpose") }}.{% endif %}
+{% elif cert.kind == "character" %}This is to certify that <span class="strong">{{ data.name }}</span>, admission number {{ data.admission_no }}, studied at this school from {{ data.admitted_on | date("%B %Y") }}{% if data.left_on %} to {{ data.left_on | date("%B %Y") }}{% endif %}. {{ they }} has shown {{ data.get("conduct") or "good" }} conduct during this time.
+{% elif cert.kind == "participation" %}This is to certify that <span class="strong">{{ data.name }}</span> of {{ data.section }} took part in {{ data.get("event") or "a school event" }}. {{ data.get("remarks") or "" }}
+{% elif cert.kind == "course_completion" %}This is to certify that <span class="strong">{{ data.name }}</span> of {{ data.section }} has completed {{ data.get("event") or "the course" }}. {{ data.get("remarks") or "" }}
+{% else %}This is to certify that <span class="strong">{{ data.name }}</span>, employee number {{ data.employee_no }}, {% if data.left_on %}worked at this school from {{ data.joined_on | date("%d %B %Y") }} to {{ data.left_on | date("%d %B %Y") }}{% else %}has worked at this school since {{ data.joined_on | date("%d %B %Y") }}{% endif %}. {{ data.get("remarks") or "" }}{% endif %}
+</div>
+{% endif %}
+<div class="signs"><div>Prepared by</div><div>Checked by</div><div>Principal</div></div>
+<div class="check"><img src="{{ qr }}" alt=""><span>Scan to check that this certificate is genuine.<br>Code {{ cert.verify_code }}</span></div>
+{% endblock %}

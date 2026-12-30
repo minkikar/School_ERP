@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+/* Satrika design tokens. See docs/DESIGN_SYSTEM.md.
+   The signature is the line: Devanagari letters hang from a headline stroke, and here tabs, tables and
+   sections hang from one too. Colour is kept for action, selection and state. */
+@theme {
+  --font-sans: "Anek Latin Variable", "Anek Devanagari Variable", "Noto Sans", system-ui, sans-serif;
+
+  --color-ink: #17211c;
+  --color-soft: #4b5851;
+  --color-faint: #66736c;
+  --color-line: #d5dcd8;
+  --color-rule: #e6ebe8;
+  --color-paper: #ffffff;
+  --color-canvas: #f3f6f4;
+  --color-panel: #e9eeeb;
+
+  --color-brand: var(--school, #1f4d3f);
+  --color-brand-deep: color-mix(in oklab, var(--color-brand) 82%, black);
+  --color-brand-wash: color-mix(in oklab, var(--color-brand) 9%, white);
+
+  --color-good: #1c6b4a;
+  --color-good-wash: #e3f2ea;
+  --color-warn: #8a5300;
+  --color-warn-wash: #fdf0da;
+  --color-bad: #a62b22;
+  --color-bad-wash: #fbe8e6;
+  --color-note: #2a5089;
+  --color-note-wash: #e6edf7;
+
+  --color-chart-1: #1b7f5f;
+  --color-chart-2: #d08a1d;
+  --color-chart-3: #3565b0;
+  --color-chart-4: #b04a78;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.6rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.1rem;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --shadow-float: 0 1px 2px rgb(23 33 28 / 0.08), 0 10px 28px -8px rgb(23 33 28 / 0.28);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; scrollbar-color: #b3beb8 transparent; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); font-size: var(--text-sm); line-height: 1.4rem; font-weight: 400; }
+  h1, h2, h3 { font-weight: 640; text-wrap: balance; }
+  h1 { font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); letter-spacing: -0.012em; }
+  h2 { font-size: var(--text-lg); line-height: var(--text-lg--line-height); }
+  h3 { font-size: var(--text-base); line-height: var(--text-base--line-height); }
+  a { color: inherit; }
+  button, [role="button"], summary, select, label[for] { cursor: pointer; }
+  button:disabled, select:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: var(--radius-sm); }
+  ::selection { background: color-mix(in oklab, var(--color-brand) 24%, white); }
+  input, textarea { caret-color: var(--color-brand); }
+  ::placeholder { color: var(--color-faint); opacity: 1; }
+  dialog { color: inherit; max-width: none; max-height: none; }
+  dialog::backdrop { background: rgb(23 33 28 / 0.42); }
+}
+
+@layer components {
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.375rem; padding: 0.3rem 0.9rem; border: 1px solid transparent; border-radius: var(--radius-md); font-weight: 560; font-size: var(--text-sm); line-height: 1.25rem; white-space: nowrap; text-decoration: none; transition: background-color 140ms, border-color 140ms, color 140ms; }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
+  .btn-primary { background: var(--color-brand); color: var(--on-school, #fff); }
+  .btn-primary:hover { background: var(--color-brand-deep); }
+  .btn-plain { background: var(--color-paper); border-color: #b9c4be; color: var(--color-ink); }
+  .btn-plain:hover { background: var(--color-panel); border-color: #96a49c; }
+  .btn-quiet { background: transparent; color: var(--color-ink); }
+  .btn-quiet:hover { background: var(--color-panel); }
+  .btn-danger { background: var(--color-bad); color: #fff; }
+  .btn-danger:hover { background: #8a211a; }
+  .btn-sm { min-height: 2rem; padding: 0.15rem 0.65rem; font-size: var(--text-xs); }
+  .btn-icon { padding: 0; width: 2.375rem; }
+  .btn-sm.btn-icon { width: 2rem; }
+
+  .control { width: 100%; min-height: 2.375rem; padding: 0.35rem 0.65rem; border: 1px solid #aeb9b3; border-radius: var(--radius-md); background: var(--color-paper); color: var(--color-ink); font: inherit; transition: border-color 140ms; }
+  .control:hover { border-color: #82918a; }
+  .control:focus { outline: 2px solid var(--color-brand); outline-offset: -1px; border-color: var(--color-brand); }
+  .control[aria-invalid="true"] { border-color: var(--color-bad); }
+  .control:disabled { background: var(--color-panel); color: var(--color-soft); }
+  select.control { appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%234b5851' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.75 6 7.75 9 4.75'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 0.8rem; }
+  textarea.control { min-height: 5.5rem; resize: vertical; }
+  .tick { width: 1.1rem; height: 1.1rem; accent-color: var(--color-brand); flex: none; }
+
+  /* The line. Tabs hang below it; the selected one is where the line thickens. */
+  .hang { border-top: 2px solid var(--color-ink); }
+  .tab { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.7rem 0 0.55rem; color: var(--color-soft); font-weight: 520; text-decoration: none; white-space: nowrap; }
+  .tab:hover { color: var(--color-ink); }
+  .tab::before { content: ""; position: absolute; top: -2px; left: 0; right: 0; height: 5px; background: transparent; transition: background-color 160ms; }
+  .tab[aria-selected="true"], .tab[aria-current="page"] { color: var(--color-ink); font-weight: 640; }
+  .tab[aria-selected="true"]::before, .tab[aria-current="page"]::before { background: var(--color-brand); }
+
+  .grid-table { width: 100%; border-collapse: collapse; }
+  .grid-table thead th { position: sticky; top: 0; z-index: 1; background: var(--color-paper); text-align: left; font-weight: 600; font-size: var(--text-xs); color: var(--color-soft); padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+  .grid-table tbody td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-rule); vertical-align: middle; }
+  .grid-table tbody tr:last-child td { border-bottom: 0; }
+  .grid-table tbody tr[data-link]:hover { background: var(--color-canvas); cursor: pointer; }
+  .grid-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .nav-link { display: flex; align-items: center; gap: 0.65rem; padding: 0.42rem 0.7rem; border-radius: var(--radius-md); color: #2d3a33; text-decoration: none; font-weight: 500; }
+  .nav-link:hover { background: color-mix(in oklab, var(--color-panel) 60%, #cfd9d3); }
+  .nav-link[aria-current="page"] { background: var(--color-paper); color: var(--color-brand-deep); font-weight: 640; box-shadow: 0 1px 2px rgb(23 33 28 / 0.12); }
+
+  .skeleton { background: linear-gradient(90deg, #e6ebe8 25%, #f1f4f2 50%, #e6ebe8 75%); background-size: 200% 100%; animation: sweep 1.3s linear infinite; border-radius: var(--radius-sm); }
+  .prose-plain { max-width: 68ch; }
+  .prose-plain h2 { margin-top: 2.2rem; margin-bottom: 0.5rem; }
+  .prose-plain p, .prose-plain ul { margin-top: 0.75rem; }
+  .prose-plain ul { list-style: disc; padding-left: 1.2rem; }
+  .prose-plain li { margin-top: 0.3rem; }
+}
+
+@keyframes sweep { to { background-position: -200% 0; } }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0.4; } }
+@keyframes rise-in { from { transform: translateY(8px); opacity: 0.4; } }
+
+dialog.drawer[open] { animation: slide-in 200ms var(--ease-out); }
+dialog.modal[open] { animation: rise-in 180ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
+
+/* Public site. The Devanagari word hangs from a line that runs the full width of the window. */
+/* Offsets are in ems of Anek Devanagari at weight 700, measured from its drawn headline stroke. */
+.shiro { position: relative; padding-top: 0.2em; font-family: "Anek Devanagari Variable", var(--font-sans); font-weight: 700; line-height: 1; white-space: nowrap; }
+.shiro::before { content: ""; position: absolute; left: -100vw; right: -100vw; top: 0.2155em; height: 0.114em; background: currentColor; }
+.leader { flex: 1; min-width: 1.5rem; margin: 0 0.6rem; border-bottom: 2px dotted #b3beb8; transform: translateY(-0.35em); }

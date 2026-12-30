@@ -1,0 +1,256 @@
+# Satrika local development stack. Everything binds to 127.0.0.1 only.
+# Start:  docker compose up --build        Stop:  docker compose down
+# Never use `docker compose down -v` as a normal shutdown: it deletes the database.
+name: satrika
+
+x-backend: &backend
+  build:
+    context: ./backend
+  image: satrika-backend:dev
+  env_file: .env
+  environment: &backend-env
+    APP_DATABASE_URL: postgresql+psycopg://satrika_app:${APP_DB_PASSWORD:?Run scripts/init-env first}@db:5432/satrika
+    PLATFORM_DATABASE_URL: postgresql+psycopg://satrika_platform:${PLATFORM_DB_PASSWORD:?Run scripts/init-env first}@db:5432/satrika
+    OWNER_DATABASE_URL: postgresql+psycopg://satrika_owner:${OWNER_DB_PASSWORD:?Run scripts/init-env first}@db:5432/satrika
+    REDIS_URL: redis://:${REDIS_PASSWORD:?Run scripts/init-env first}@redis:6379/0
+    S3_ENDPOINT: storage:8333
+    SMTP_HOST: mail
+    SMTP_PORT: "1025"
+    PUBLIC_URL: http://localhost:${WEB_PORT:-4300}
+    WATCHFILES_FORCE_POLLING: "true"
+    WATCHFILES_POLL_DELAY_MS: "1500"
+  volumes:
+    - ./backend/app:/srv/app:ro
+    - ./backend/alembic:/srv/alembic
+    - ./backend/alembic.ini:/srv/alembic.ini:ro
+    # The platform console lists the backups it finds here.
+    - ./backups:/srv/backups:ro
+  networks: [edge, data]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:18-alpine
+    command: >
+      postgres -c shared_buffers=128MB -c work_mem=8MB -c maintenance_work_mem=64MB
+      -c effective_cache_size=512MB -c max_connections=80 -c random_page_cost=1.1
+      -c log_min_duration_statement=500
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init-env first}
+      POSTGRES_DB: satrika
+      OWNER_DB_PASSWORD: ${OWNER_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d satrika -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 640m
+    networks: [data]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save 60 1 --maxmemory 96mb --maxmemory-policy noeviction"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+    networks: [data]
+    restart: unless-stopped
+
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    entrypoint: ["/bin/sh", "/etc/satrika/start.sh"]
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Run scripts/init-env first}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Run scripts/init-env first}
+    volumes:
+      - storage-data:/data
+      - ./infra/storage/start.sh:/etc/satrika/start.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status && nc -z 127.0.0.1 8333"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    mem_limit: 512m
+    networks: [data]
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.31.6
+    environment:
+      MP_MAX_MESSAGES: "1000"
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-4302}:8025"
+    mem_limit: 96m
+    networks: [edge, data]
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "app.cli", "prepare"]
+    depends_on:
+      db: {condition: service_healthy}
+      storage: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    <<: *backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "app"]
+    ports:
+      - "127.0.0.1:${API_PORT:-4301}:8000"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      storage: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 640m
+
+  worker:
+    <<: *backend
+    command: ["dramatiq", "app.worker", "--processes", "1", "--threads", "4"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    mem_limit: 448m
+
+  scheduler:
+    <<: *backend
+    command: ["python", "-m", "app.scheduler"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    mem_limit: 256m
+
+  web:
+    build:
+      context: ./frontend
+    image: satrika-web:dev
+    environment:
+      API_PROXY: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-4300}:4300"
+    volumes:
+      - ./frontend/src:/srv/src:ro
+      - ./frontend/public:/srv/public:ro
+      - ./frontend/index.html:/srv/index.html:ro
+      - ./frontend/vite.config.ts:/srv/vite.config.ts:ro
+      - ./frontend/tsconfig.json:/srv/tsconfig.json:ro
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4300/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 1g
+    networks: [edge]
+    restart: unless-stopped
+
+  # The production build of the web app. The browser tests use it, because it is what people would really load.
+  # docker compose --profile built up -d web-built
+  web-built:
+    image: satrika-web:dev
+    profiles: [built]
+    command: ["sh", "-c", "npx vite build --outDir /tmp/dist --emptyOutDir && exec npx vite preview --outDir /tmp/dist --host 0.0.0.0 --port 4300 --strictPort"]
+    environment:
+      API_PROXY: http://api:8000
+    ports:
+      - "127.0.0.1:${BUILT_PORT:-4305}:4300"
+    volumes:
+      - ./frontend/src:/srv/src:ro
+      - ./frontend/public:/srv/public:ro
+      - ./frontend/index.html:/srv/index.html:ro
+      - ./frontend/vite.config.ts:/srv/vite.config.ts:ro
+      - ./frontend/tsconfig.json:/srv/tsconfig.json:ro
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 1g
+    networks: [edge]
+
+  # Used by scripts/backup.* and scripts/restore.*, never started with the rest.
+  backup-db:
+    image: postgres:18-alpine
+    profiles: [backup]
+    entrypoint: ["/bin/sh", "/etc/satrika/backup.sh"]
+    environment: {PGHOST: db, PGUSER: postgres, PGPASSWORD: "${POSTGRES_PASSWORD}"}
+    volumes:
+      - ./backups:/backups
+      - ./infra/postgres/backup.sh:/etc/satrika/backup.sh:ro
+    networks: [data]
+    restart: "no"
+
+  backup-files:
+    <<: *backend
+    profiles: [backup]
+    volumes:
+      - ./backend/app:/srv/app:ro
+      - ./backups:/srv/backups
+    restart: "no"
+
+  # docker compose --profile tools up -d adminer storage-admin
+  adminer:
+    image: adminer:5-standalone
+    profiles: [tools]
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-4306}:8080"
+    mem_limit: 128m
+    networks: [edge, data]
+
+  storage-admin:
+    image: chrislusf/seaweedfs:4.59
+    profiles: [tools]
+    command: ["admin", "-port=23646", "-master=storage:9333", "-adminUser=satrika", "-adminPassword=${S3_SECRET_KEY}"]
+    ports:
+      - "127.0.0.1:${STORAGE_ADMIN_PORT:-4303}:23646"
+    mem_limit: 256m
+    networks: [edge, data]
+
+  # docker compose --profile test run --rm test
+  test:
+    <<: *backend
+    profiles: [test]
+    command: ["pytest", "-q"]
+    environment:
+      <<: *backend-env
+      ENVIRONMENT: test
+      POSTGRES_ADMIN_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/9
+    volumes:
+      - ./backend:/srv:ro
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      storage: {condition: service_healthy}
+    restart: "no"
+    mem_limit: 1400m
+
+networks:
+  edge:
+  data:
+    internal: true
+
+volumes:
+  db-data:
+  redis-data:
+  storage-data:

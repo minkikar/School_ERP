@@ -1,0 +1,24 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+email-validator
+python-multipart
+sqlalchemy
+alembic
+psycopg[binary]
+redis
+dramatiq[redis]
+apscheduler
+argon2-cffi
+pyjwt
+minio
+weasyprint
+jinja2
+openpyxl
+httpx
+segno
+# test and lint
+pytest
+pytest-xdist
+ruff
